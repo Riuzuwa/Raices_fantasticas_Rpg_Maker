@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aventura Wayuu: El Camino del Saber</title>
+  <style>
+    :root{
+      --bg:#fff7e6; --card:#ffffff; --primary:#a84300; --accent:#ff9f1c; --ok:#2e7d32; --warn:#d84315; --ink:#333;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;background:var(--bg);color:var(--ink)}
+    header{background:linear-gradient(90deg, #a84300, #cc5c00);color:#fff;padding:18px 16px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+    header h1{margin:0;font-size:clamp(22px,3vw,34px)}
+    header p{margin:6px 0 0;opacity:.9}
+
+    main{max-width:1100px;margin:auto;padding:20px}
+    .screen{display:none}
+    .screen.active{display:block;animation:fade .5s ease}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+    .panel{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 10px 22px rgba(0,0,0,.08);margin:16px 0}
+    h2{color:var(--primary);margin:0 0 10px}
+    .btn{appearance:none;border:0;border-radius:999px;background:linear-gradient(90deg,#ff7a18,#af002d 70%);color:#fff;padding:12px 18px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.18);transition:transform .15s}
+    .btn:hover{transform:translateY(-2px)}
+    .btn.secondary{background:#f3f4f6;color:#111}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{background:#ffe8cc;color:#6d3b00;border-radius:999px;padding:6px 10px;font-weight:600}
+
+    /* ======= SCREEN 0: MENU ======= */
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:16px;box-shadow:0 8px 16px rgba(0,0,0,.08);padding:18px;display:flex;flex-direction:column}
+    .card h3{margin:6px 0 8px;color:#a84300}
+    .card p{margin:0 0 10px}
+    .card .actions{margin-top:auto}
+
+    /* ======= SCREEN 1: MEMORIA ======= */
+    .memory-wrap{display:grid;grid-template-columns:repeat(4, minmax(72px, 140px));gap:12px;justify-content:center}
+    .card-mem{position:relative;width:100%;padding-top:100%;perspective:800px;cursor:pointer}
+    .card-mem-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s}
+    .card-mem.flip .card-mem-inner{transform:rotateY(180deg)}
+    .cara{position:absolute;inset:0;border-radius:14px;background:#ffe0b2;box-shadow:0 8px 16px rgba(0,0,0,.12);backface-visibility:hidden;display:grid;place-items:center;overflow:hidden}
+    .cara.front{background:linear-gradient(135deg,#ffcc80,#ffe0b2);border:3px solid #a84300}
+    .cara.back{transform:rotateY(180deg);border:3px solid #a84300}
+    .cara img{width:100%;height:100%;object-fit:cover}
+    .mem-info{margin-top:12px;padding:10px;border-left:5px solid var(--primary);background:#fff8e1;border-radius:8px}
+
+    /* ======= SCREEN 2: TRIVIA ======= */
+    .qbox{padding:12px 14px;border-radius:12px;background:#fff6e8;border:2px solid #ffd6a6}
+    .qtext{font-size:18px;font-weight:700;margin:6px 0 10px}
+    .opt{display:block;text-align:left;width:100%;margin:8px 0;padding:12px;border:2px solid #ffcc99;border-radius:12px;background:#fff;cursor:pointer}
+    .opt.correct{border-color:#2e7d32;background:#e8f5e9}
+    .opt.wrong{border-color:#c62828;background:#ffebee}
+    .explain{margin-top:10px;background:#fff;padding:10px;border-left:5px solid #ff9800;border-radius:8px;display:none}
+
+    /* ======= SCREEN 3: RECOLECTA ======= */
+    .arena{position:relative;height:520px;border-radius:16px;overflow:hidden;background:linear-gradient(#ffe9c6 65%, #c7eefc 65%);box-shadow:inset 0 -8px 20px rgba(0,0,0,.08)}
+    .sea{position:absolute;left:0;right:0;bottom:0;height:35%;background:linear-gradient(180deg,#c7eefc,#4dabf7)}
+    .player{position:absolute;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#e11d48,#fb7185);box-shadow:0 6px 16px rgba(0,0,0,.2)}
+    .token{position:absolute;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#4ade80);display:grid;place-items:center;color:#fff;font-weight:800}
+    .hazard{position:absolute;width:80px;height:18px;border-radius:999px;background:linear-gradient(90deg,#ff6f00,#ff9100);box-shadow:0 6px 16px rgba(0,0,0,.15)}
+    .hud{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .hud .pill{background:#fde6c1}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#111;color:#fff;padding:10px 14px;border-radius:999px;opacity:0;transition:opacity .25s}
+    .toast.show{opacity:1}
+
+    /* Modal simple */
+    .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);padding:16px}
+    .modal.open{display:grid}
+    .modal-card{background:#fff;border-radius:16px;max-width:760px;width:min(94vw,760px);overflow:hidden}
+    .modal-head{padding:14px 16px;background:#ffe1c4;color:#6d3b00;font-weight:800}
+    .modal-body{padding:14px 16px}
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:0 16px 14px}
+
+    /* Responsive tweak */
+    @media (max-width:640px){
+      .memory-wrap{grid-template-columns:repeat(3, minmax(72px, 1fr))}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aventura Wayuu: El Camino del Saber</h1>
+    <p>Explora tres retos para conocer la cultura Wayuu. 🧭</p>
+  </header>
+
+  <main>
+    <!-- ===== MENU PRINCIPAL ===== -->
+    <section id="menu" class="screen active">
+      <div class="panel">
+        <h2>Cómo jugar</h2>
+        <p>Completa los <strong>3 escenarios</strong> para convertirte en Guardián del Saber.</p>
+        <ul>
+          <li><strong>Esc. 1 – Memoria:</strong> Haz clic en dos cartas para encontrar la pareja. Al acertar, se muestra un dato cultural.</li>
+          <li><strong>Esc. 2 – Trivia:</strong> Elige la respuesta correcta. Lee la explicación para aprender más.</li>
+          <li><strong>Esc. 3 – Recolecta:</strong> Mueve al personaje con <kbd>WASD</kbd> o <kbd>Flechas</kbd>, recoge <strong>5 símbolos</strong> y evita el viento del desierto.</li>
+        </ul>
+        <div class="toolbar">
+          <button class="btn" onclick="go('memoria')">Jugar: Escenario 1</button>
+          <button class="btn secondary" onclick="openModal('acerca')">Acerca de la cultura Wayuu</button>
+        </div>
+      </div>
+
+      <div class="menu-grid">
+        <div class="card">
+          <h3>Escenario 1: Memoria Wayuu</h3>
+          <p>Parejas de objetos y símbolos wayuu. Aprende un dato por cada acierto.</p>
+          <div class="actions"><button class="btn" onclick="go('memoria')">Entrar</button></div>
+        </div>
+        <div class="card">
+          <h3>Escenario 2: Trivia</h3>
+          <p>Preguntas de opción múltiple. ¡Demuestra lo que sabes!</p>
+          <div class="actions"><button class="btn" onclick="go('trivia')">Entrar</button></div>
+        </div>
+        <div class="card">
+          <h3>Escenario 3: Recolecta</h3>
+          <p>Explora, recoge 5 símbolos y evita obstáculos.</p>
+          <div class="actions"><button class="btn" onclick="go('recolecta')">Entrar</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ESCENARIO 1: MEMORIA ===== -->
+    <section id="memoria" class="screen">
+      <div class="panel toolbar">
+        <button class="btn secondary" onclick="go('menu')">Volver</button>
+        <span class="pill">Aciertos: <b id="mem-aciertos">0</b>/4</span>
+        <button class="btn" onclick="resetMemoria()">Reiniciar</button>
+      </div>
+      <div class="panel">
+        <h2>Memoria Wayuu</h2>
+        <p>Encuentra las parejas. Al acertar, aparecerá un dato cultural.</p>
+        <div class="memory-wrap" id="mem-grid">
+          <!-- Cartas (imágenes en HTML para que puedas cambiarlas) -->
+          <div class="card-mem" data-key="mochila"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/mochila.jpg" alt="Mochila Wayuu"></div></div></div>
+          <div class="card-mem" data-key="chinchorro"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/chichorroo.jpg" alt="Chinchorro Wayuu"></div></div></div>
+          <div class="card-mem" data-key="yonna"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/yonna.jpg" alt="Danza Yonna"></div></div></div>
+          <div class="card-mem" data-key="guajira"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/guajira.jpg" alt="La Guajira"></div></div></div>
+          <!-- duplicados -->
+          <div class="card-mem" data-key="mochila"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/mochila.jpg" alt="Mochila Wayuu"></div></div></div>
+          <div class="card-mem" data-key="chinchorro"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/chichorroo.jpg" alt="Chinchorro Wayuu"></div></div></div>
+          <div class="card-mem" data-key="yonna"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/yonna.jpg" alt="Danza Yonna"></div></div></div>
+          <div class="card-mem" data-key="guajira"><div class="card-mem-inner"><div class="cara front"></div><div class="cara back"><img src="IMG/guajira.jpg" alt="La Guajira"></div></div></div>
+        </div>
+        <div class="mem-info" id="mem-info">Dato cultural: ¡Encuentra una pareja para descubrir!</div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn" id="mem-next" style="display:none" onclick="go('trivia')">Siguiente escenario: Trivia →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ESCENARIO 2: TRIVIA ===== -->
+    <section id="trivia" class="screen">
+      <div class="panel toolbar">
+        <button class="btn secondary" onclick="go('menu')">Volver</button>
+        <span class="pill">Pregunta <b id="q-idx">1</b>/<b id="q-total">0</b></span>
+        <button class="btn" onclick="resetTrivia()">Reiniciar</button>
+      </div>
+
+      <div class="panel">
+        <h2>Trivia: Cultura Wayuu</h2>
+        <div class="qbox" id="qbox">
+          <div class="qtext" id="qtext">Pregunta aquí</div>
+          <div id="opts"></div>
+          <div class="explain" id="qexp"></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn" id="qnext" style="display:none">Siguiente pregunta</button>
+          <button class="btn" id="to-recolecta" style="display:none" onclick="go('recolecta')">Ir al escenario 3 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ESCENARIO 3: RECOLECTA ===== -->
+    <section id="recolecta" class="screen">
+      <div class="panel toolbar">
+        <button class="btn secondary" onclick="go('menu')">Volver</button>
+        <span class="pill">Símbolos: <b id="tokens">0</b>/5</span>
+        <span class="pill">Tiempo: <b id="time">60</b>s</span>
+        <button class="btn" onclick="resetRecolecta()">Reiniciar</button>
+      </div>
+
+      <div class="panel">
+        <h2>Recolecta Wayuu</h2>
+        <p>Mueve al personaje con <kbd>WASD</kbd> o <kbd>Flechas</kbd>. Recoge <strong>5 símbolos</strong> (●) y evita las ráfagas de viento (barras naranjas).</p>
+        <div class="arena" id="arena">
+          <div class="sea"></div>
+          <div class="player" id="p"></div>
+          <!-- Elementos dinámicos se agregan por JS -->
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn" id="game-done" style="display:none" onclick="openModal('final')">Ver resultado</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Modales ===== -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head" id="m-title">Acerca de la cultura Wayuu</div>
+      <div class="modal-body" id="m-body">
+        <p>El pueblo Wayuu habita principalmente la península de La Guajira (Colombia y Venezuela). Su organización social es <strong>matrilineal</strong>, su lengua es el <strong>Wayuunaiki</strong> y sus artesanías —como las mochilas— plasman <em>kanaas</em>, patrones con significado.</p>
+        <ul>
+          <li><strong>Chinchorro:</strong> hamaca tradicional y lugar de encuentro.</li>
+          <li><strong>Yonna:</strong> danza ritual que expresa armonía con la naturaleza.</li>
+          <li><strong>Respeto por el agua y el territorio:</strong> pilar educativo y comunitario.</li>
+        </ul>
+      </div>
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="closeModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Mensaje</div>
+
+  <script>
+    // ====== Navegación simple entre pantallas ======
+    function go(id){
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if(id==='memoria') initMemoria();
+      if(id==='trivia') initTrivia();
+      if(id==='recolecta') initRecolecta();
+    }
+
+    function openModal(which){
+      const modal = document.getElementById('modal');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden','false');
+      const title = document.getElementById('m-title');
+      const body = document.getElementById('m-body');
+      if(which==='acerca'){
+        title.textContent = 'Acerca de la cultura Wayuu';
+        body.innerHTML = `
+          <p>El pueblo Wayuu habita principalmente la península de La Guajira (Colombia y Venezuela). Su organización social es <strong>matrilineal</strong> y su lengua es el <strong>Wayuunaiki</strong>.</p>
+          <p>Las artesanías Wayuu, como mochilas y chinchorros, cuentan historias en sus patrones llamados <em>kanaas</em>.</p>`;
+      } else if(which==='final'){
+        title.textContent = '¡Felicitaciones!';
+        body.innerHTML = `<p>Completaste los tres escenarios y reuniste conocimientos clave sobre la cultura Wayuu. ¡Eres Guardián del Saber! 🌟</p>`;
+      }
+    }
+    function closeModal(){
+      const modal = document.getElementById('modal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+    }
+
+    function toast(msg){
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(()=>t.classList.remove('show'), 1800);
+    }
+
+    // =============== ESCENARIO 1: MEMORIA ===============
+    const datosCulturales = {
+      mochila: 'Cada mochila Wayuu (susu) se teje a mano y sus patrones (kanaas) cuentan historias familiares.',
+      chinchorro: 'El chinchorro es una hamaca tradicional, espacio de descanso y conversación comunitaria.',
+      yonna: 'La Yonna es una danza ritual que simboliza respeto y equilibrio con la naturaleza.',
+      guajira: 'La Guajira es territorio ancestral Wayuu, compartido por Colombia y Venezuela.'
+    };
+
+    let memBarajada = [];
+    let memLock = false;
+    let memPrimera = null;
+    let memAciertos = 0;
+
+    function initMemoria(){
+      memAciertos = 0; document.getElementById('mem-aciertos').textContent = memAciertos;
+      document.getElementById('mem-info').textContent = 'Dato cultural: ¡Encuentra una pareja para descubrir!';
+      document.getElementById('mem-next').style.display = 'none';
+      // Barajar cartas
+      const grid = document.getElementById('mem-grid');
+      const cartas = Array.from(grid.children);
+      memBarajada = cartas.sort(()=>Math.random()-0.5);
+      grid.innerHTML = '';
+      memBarajada.forEach(c=>{
+        c.classList.remove('flip');
+        grid.appendChild(c);
+        c.onclick = ()=>voltear(c);
+      });
+    }
+
+    function voltear(card){
+      if(memLock || card.classList.contains('flip')) return;
+      card.classList.add('flip');
+      if(!memPrimera){ memPrimera = card; return; }
+      memLock = true;
+      const a = memPrimera.dataset.key, b = card.dataset.key;
+      if(a===b && memPrimera!==card){
+        // acierto
+        setTimeout(()=>{
+          card.style.pointerEvents = 'none';
+          memPrimera.style.pointerEvents = 'none';
+          memPrimera = null; memLock = false; memAciertos++; 
+          document.getElementById('mem-aciertos').textContent = memAciertos;
+          document.getElementById('mem-info').textContent = 'Dato cultural: ' + datosCulturales[a];
+          toast('¡Pareja encontrada!');
+          if(memAciertos===4){
+            document.getElementById('mem-info').textContent = '¡Completaste el escenario!';
+            document.getElementById('mem-next').style.display = 'inline-flex';
+          }
+        }, 350);
+      } else {
+        // error
+        setTimeout(()=>{
+          card.classList.remove('flip');
+          memPrimera.classList.remove('flip');
+          memPrimera = null; memLock = false; 
+        }, 600);
+      }
+    }
+
+    function resetMemoria(){ initMemoria(); }
+
+    // =============== ESCENARIO 2: TRIVIA ===============
+    const banco = [
+      {q:'¿Cómo se llama la lengua del pueblo Wayuu?',
+       opts:['Wayuunaiki','Quechua','Guaraní'], ok:0,
+       exp:'Wayuunaiki es la lengua propia Wayuu y parte esencial de su identidad.'},
+      {q:'La organización social Wayuu es principalmente…',
+       opts:['Patriarcal','Matrilineal','Mixta'], ok:1,
+       exp:'La descendencia sigue la línea de la madre; los tíos maternos guían a la niñez.'},
+      {q:'¿Qué representa la danza Yonna?',
+       opts:['Una competencia','Armonía y respeto por la naturaleza','Una ceremonia de guerra'], ok:1,
+       exp:'La Yonna simboliza equilibrio y respeto con la naturaleza y la comunidad.'},
+      {q:'¿Qué objeto artesanal Wayuu es reconocido mundialmente?',
+       opts:['Sombrero vueltiao','Mochila tejida','Charango'], ok:1,
+       exp:'Las mochilas Wayuu, tejidas a mano, plasman patrones (kanaas) con significado.'}
+    ];
+
+    let qi = 0;
+
+    function initTrivia(){
+      qi = 0; document.getElementById('q-total').textContent = banco.length;
+      renderQ();
+      document.getElementById('to-recolecta').style.display='none';
+    }
+
+    function renderQ(){
+      const q = banco[qi];
+      document.getElementById('q-idx').textContent = qi+1;
+      document.getElementById('qtext').textContent = q.q;
+      const opts = document.getElementById('opts');
+      const exp = document.getElementById('qexp');
+      exp.style.display='none'; exp.textContent = '';
+      opts.innerHTML = '';
+      q.opts.forEach((txt,idx)=>{
+        const b = document.createElement('button');
+        b.className = 'opt'; b.textContent = txt;
+        b.onclick = ()=>sel(idx);
+        opts.appendChild(b);
+      });
+      const nextBtn = document.getElementById('qnext');
+      nextBtn.style.display='none';
+      nextBtn.onclick = ()=>{
+        qi++; if(qi<banco.length){ renderQ(); } else { 
+          document.getElementById('to-recolecta').style.display='inline-flex';
+          nextBtn.style.display='none';
+          toast('¡Trivia completada!');
+        }
+      };
+    }
+
+    function sel(idx){
+      const q = banco[qi];
+      const opts = Array.from(document.querySelectorAll('#opts .opt'));
+      opts.forEach((b,i)=>{
+        b.disabled = true;
+        if(i===q.ok) b.classList.add('correct');
+        if(i===idx && i!==q.ok) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qexp');
+      exp.textContent = q.exp; exp.style.display='block';
+      document.getElementById('qnext').style.display='inline-flex';
+    }
+
+    function resetTrivia(){ initTrivia(); }
+
+    // =============== ESCENARIO 3: RECOLECTA ===============
+    const arena = document.getElementById('arena');
+    const p = document.getElementById('p');
+    let ax=120, ay=360, av=2.6, vx=0, vy=0; // player
+    let tokens=0, time=60, tickInt=null, moveId=null;
+
+    const keys = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+    const pressing = {up:false,down:false,left:false,right:false};
+
+    function initRecolecta(){
+      resetRecolecta();
+    }
+
+    function resetRecolecta(){
+      // reset estado
+      ax=120; ay=360; vx=vy=0; tokens=0; time=60;
+      document.getElementById('tokens').textContent = tokens;
+      document.getElementById('time').textContent = time;
+      p.style.left=ax+'px'; p.style.top=ay+'px';
+      // limpiar elementos previos
+      Array.from(arena.querySelectorAll('.token,.hazard')).forEach(n=>n.remove());
+      // crear 5 tokens
+      for(let i=0;i<5;i++) crearToken();
+      // crear 2 peligros móviles
+      crearHazard(40,180, 2.2);
+      crearHazard(420,300,-2.8);
+      // timers
+      clearInterval(tickInt); tickInt = setInterval(()=>{
+        time--; if(time<=0){ time=0; gameOver(false); }
+        document.getElementById('time').textContent = time;
+      },1000);
+      cancelAnimationFrame(moveId); loopMove();
+      document.getElementById('game-done').style.display='none';
+    }
+
+    function crearToken(){
+      const t = document.createElement('div'); t.className='token'; t.textContent='●';
+      // posición aleatoria en zona de arena (parte superior)
+      const W = arena.clientWidth, H = arena.clientHeight*0.65;
+      t.style.left = Math.floor(Math.random()*(W-40)+20)+'px';
+      t.style.top  = Math.floor(Math.random()*(H-60)+20)+'px';
+      arena.appendChild(t);
+    }
+
+    function crearHazard(x,y,vel){
+      const h = document.createElement('div'); h.className='hazard';
+      h.style.left=x+'px'; h.style.top=y+'px'; h.dataset.v = vel;
+      arena.appendChild(h);
+    }
+
+    function loopMove(){
+      // input
+      vx = (pressing.right?1:0) - (pressing.left?1:0);
+      vy = (pressing.down?1:0) - (pressing.up?1:0);
+      if(vx && vy){vx*=0.707; vy*=0.707}
+      ax += vx*av; ay += vy*av;
+      // límites
+      const W = arena.clientWidth, H = arena.clientHeight; const pw=42, ph=42, pad=6;
+      ax = Math.max(pad, Math.min(W-pw-pad, ax));
+      ay = Math.max(pad, Math.min(H-ph-pad, ay));
+      p.style.left=ax+'px'; p.style.top=ay+'px';
+
+      // colisiones con tokens
+      Array.from(arena.querySelectorAll('.token')).forEach(t=>{
+        const hit = collide(p,t,38);
+        if(hit){ t.remove(); tokens++; document.getElementById('tokens').textContent = tokens; toast('Símbolo recolectado!'); if(tokens>=5){ gameOver(true); }}
+      });
+      // mover hazards
+      Array.from(arena.querySelectorAll('.hazard')).forEach(h=>{
+        let x = parseFloat(h.style.left)||0; let v = parseFloat(h.dataset.v)||2;
+        x += v; const W = arena.clientWidth;
+        if(x<10 || x>W-90){ v *= -1; h.dataset.v = v; }
+        h.style.left = x+'px';
+        if(collideRect(p,h)) gameOver(false);
+      });
+
+      moveId = requestAnimationFrame(loopMove);
+    }
+
+    function collide(a,b,rad=32){
+      const ar = a.getBoundingClientRect();
+      const br = b.getBoundingClientRect();
+      const axc = ar.left + ar.width/2, ayc = ar.top + ar.height/2;
+      const bxc = br.left + br.width/2, byc = br.top + br.height/2;
+      return Math.hypot(axc-bxc, ayc-byc) < rad;
+    }
+    function collideRect(a,b){
+      const ar = a.getBoundingClientRect();
+      const br = b.getBoundingClientRect();
+      return !(ar.right < br.left || ar.left > br.right || ar.bottom < br.top || ar.top > br.bottom);
+    }
+
+    function gameOver(win){
+      clearInterval(tickInt); cancelAnimationFrame(moveId);
+      document.getElementById('game-done').style.display='inline-flex';
+      if(win){ openModal('final'); } else { toast('Se acabó el tiempo o te alcanzó el viento. ¡Intenta otra vez!'); }
+    }
+
+    // input
+    window.addEventListener('keydown', e=>{ const k = keys[e.key]; if(k) pressing[k]=true; });
+    window.addEventListener('keyup', e=>{ const k = keys[e.key]; if(k) pressing[k]=false; });
+
+    // iniciar en menú
+    // nada más cargar: preparar memoria para que baraje al entrar
+  </script>
+</body>
+</html>
