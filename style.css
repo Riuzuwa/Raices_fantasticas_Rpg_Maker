@@ -1,0 +1,63 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap');
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: linear-gradient(to bottom, #fff8e1, #fceabb);
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+header {
+  background: linear-gradient(90deg, #b08d57, #d4af37);
+  color: white;
+  padding: 2em 1em;
+  text-align: center;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+header h1 {
+  font-size: 2.8em;
+  margin: 0;
+}
+header p {
+  font-size: 1.2em;
+}
+section {
+  padding: 2em;
+  max-width: 1000px;
+  margin: auto;
+}
+h2 {
+  color: #7c5c00;
+  font-size: 2em;
+  margin-top: 1.5em;
+}
+.sala {
+  background: #fffef4;
+  border-left: 6px solid #d4af37;
+  border-radius: 8px;
+  padding: 1.5em;
+  margin-bottom: 2em;
+  box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+}
+.sala h3 {
+  margin-top: 0;
+  color: #e7e7e7;
+}
+ul {
+  list-style: none;
+  padding-left: 0;
+}
+ul li::before {
+  content: '✨';
+  margin-right: 0.5em;
+}
+footer {
+  text-align: center;
+  padding: 2em 1em;
+  font-size: 0.9em;
+  background-color: #eee9de;
+  color: #555;
+  margin-top: 2em;
+}
+</style>
